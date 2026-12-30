@@ -580,3 +580,88 @@ class QueueBrowseAddTests(TestCase):
     def test_browse_and_add_routes_resolve(self):
         self.assertEqual(reverse('queue_browse', args=[1]), '/queue/1/browse/')
         self.assertEqual(reverse('queue_add_album', args=[1, 'abc']), '/queue/1/add/abc/')
+
+
+class QueueManagementTests(TestCase):
+    """PR4: queue view, remove album/track, clear."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='spotify-user', password='x')
+        self.playlist = Playlist.objects.create(user=self.user, name='Driving Mix')
+        self.album = PlaylistAlbum.objects.create(
+            playlist=self.playlist, album_id='alb-1',
+            album_name='Kind of Blue', artist_name='Miles Davis',
+            art_url='http://cover', position=0)
+        PlaylistTrack.objects.create(
+            album=self.album, track_id='alb-1-t1', name='So What',
+            uri='spotify:track:alb-1-t1', track_number=1)
+        PlaylistTrack.objects.create(
+            album=self.album, track_id='alb-1-t2', name='Freddie Freeloader',
+            uri='spotify:track:alb-1-t2', track_number=2)
+        self.client.force_login(self.user)
+
+    def test_album_queue_shows_albums(self):
+        response = self.client.get(f'/queue/{self.playlist.pk}/')
+        self.assertContains(response, 'Kind of Blue')
+        self.assertContains(response, 'Miles Davis')
+        self.assertContains(response, 'So What')
+
+    def test_album_queue_empty(self):
+        self.album.delete()
+        response = self.client.get(f'/queue/{self.playlist.pk}/')
+        self.assertContains(response, 'Your queue is empty')
+
+    def test_album_queue_404_for_other_user(self):
+        other = User.objects.create_user(username='other2', password='x')
+        other_pl = Playlist.objects.create(user=other, name='X')
+        response = self.client.get(f'/queue/{other_pl.pk}/')
+        self.assertEqual(response.status_code, 404)
+
+    def test_remove_album(self):
+        response = self.client.post(f'/queue/{self.playlist.pk}/remove-album/alb-1/')
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            PlaylistAlbum.objects.filter(playlist=self.playlist, album_id='alb-1').exists())
+        self.assertEqual(PlaylistTrack.objects.count(), 0)
+
+    def test_remove_album_clears_current(self):
+        self.playlist.current_album_id = 'alb-1'
+        self.playlist.save()
+        self.client.post(f'/queue/{self.playlist.pk}/remove-album/alb-1/')
+        self.playlist.refresh_from_db()
+        self.assertIsNone(self.playlist.current_album_id)
+
+    def test_remove_track(self):
+        track = self.album.tracks.get(track_id='alb-1-t1')
+        response = self.client.post(f'/queue/{self.playlist.pk}/remove-track/{track.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(PlaylistTrack.objects.filter(pk=track.pk).exists())
+        self.assertEqual(self.album.tracks.count(), 1)
+
+    def test_remove_track_404_for_other_playlist(self):
+        other = User.objects.create_user(username='other3', password='x')
+        other_pl = Playlist.objects.create(user=other, name='X')
+        other_album = PlaylistAlbum.objects.create(
+            playlist=other_pl, album_id='x', album_name='X', artist_name='X', position=0)
+        other_track = PlaylistTrack.objects.create(
+            album=other_album, track_id='x-t1', name='X', uri='spotify:track:x-t1', track_number=1)
+        response = self.client.post(f'/queue/{self.playlist.pk}/remove-track/{other_track.pk}/')
+        self.assertEqual(response.status_code, 404)
+
+    def test_clear_queue(self):
+        self.playlist.current_album_id = 'alb-1'
+        self.playlist.save()
+        response = self.client.post(f'/queue/{self.playlist.pk}/clear/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.playlist.albums.count(), 0)
+        self.playlist.refresh_from_db()
+        self.assertIsNone(self.playlist.current_album_id)
+
+    def test_mgmt_routes_resolve(self):
+        self.assertEqual(reverse('queue_detail', args=[1]), '/queue/1/')
+        self.assertEqual(reverse('queue_remove_album', args=[1, 'abc']), '/queue/1/remove-album/abc/')
+        self.assertEqual(reverse('queue_remove_track', args=[1, 5]), '/queue/1/remove-track/5/')
+        self.assertEqual(reverse('queue_clear', args=[1]), '/queue/1/clear/')
+
+    def test_post_only_views_reject_get(self):
+        self.assertEqual(self.client.get(f'/queue/{self.playlist.pk}/clear/').status_code, 405)

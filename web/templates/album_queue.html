@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block main %}
+<div class="queue-page">
+  <div class="subnav">
+    <a href="{% url 'queue_playlist_list' %}" class="inactive">← All Playlists</a>
+    <a href="{% url 'queue_browse' playlist.pk %}" class="inactive">Browse Albums</a>
+    <a href="{% url 'queue_detail' playlist.pk %}" class="active">Queue</a>
+  </div>
+  <p class="playlist-name">Playlist: <strong>{{ playlist.name }}</strong></p>
+
+  <div id="queue_content">
+    {% include "queue_fragment.html" with playlist=playlist albums=albums current_album=current_album played_count=played_count %}
+  </div>
+</div>
+{% endblock %}

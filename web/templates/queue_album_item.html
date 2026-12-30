@@ -1,0 +1,31 @@
+{% load static %}
+<div class="album-group{% if is_current %} current{% endif %}{% if album.played %} played{% endif %}" id="album-{{ album.album_id }}">
+  <details{% if is_current %} open{% endif %}>
+    <summary>
+      <img class="album-thumb" src="{{ album.art_url }}" alt="{{ album.album_name }} cover">
+      <div class="album-meta">
+        <p class="album-name">{{ album.album_name }}</p>
+        <p class="album-artist">{{ album.artist_name }}</p>
+      </div>
+      {% if album.played %}<span class="played-badge">✓ played</span>{% endif %}
+      <span class="track-count">{{ album.tracks.count }} track{{ album.tracks.count|pluralize }}</span>
+      <button class="btn-remove-album" title="Remove album"
+        hx-post="{% url 'queue_remove_album' playlist_id album.album_id %}"
+        hx-target="#queue_content"
+        hx-swap="outerHTML"
+        hx-confirm="Remove '{{ album.album_name }}' and all its tracks?">✕</button>
+    </summary>
+    <ol class="track-list">
+      {% for track in album.tracks.all %}
+      <li id="track-{{ track.pk }}">
+        <span class="track-num">{{ track.track_number }}</span>
+        <span class="track-name">{{ track.name }}</span>
+        <button class="btn-remove-track" title="Remove track"
+          hx-post="{% url 'queue_remove_track' playlist_id track.pk %}"
+          hx-target="#album-{{ album.album_id }}"
+          hx-swap="outerHTML">✕</button>
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+</div>

@@ -1,0 +1,39 @@
+{% load static %}
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+<div class="controls">
+  {% if albums %}
+  <button class="btn-start" disabled>▶ Start Playback</button>
+  {% else %}
+  <button class="btn-start" disabled>▶ Start Playback</button>
+  {% endif %}
+  {% if albums %}
+  <button class="btn-clear"
+    hx-post="{% url 'queue_clear' playlist.pk %}"
+    hx-target="#queue_content"
+    hx-swap="outerHTML"
+    hx-confirm="Remove all albums from this playlist?">Clear Queue</button>
+  {% endif %}
+  <span class="queue-count">{{ albums|length }} album{{ albums|length|pluralize }}{% if played_count %} · {{ played_count }} played{% endif %}</span>
+</div>
+
+{% if albums %}
+<div class="album-list">
+  {% for album in albums %}
+    {% if current_album and album.album_id == current_album.album_id %}
+      {% include "queue_album_item.html" with album=album playlist_id=playlist.pk is_current=True %}
+    {% else %}
+      {% include "queue_album_item.html" with album=album playlist_id=playlist.pk is_current=False %}
+    {% endif %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="icon">🎵</div>
+  <h2>Your queue is empty</h2>
+  <p>Browse your saved albums and add some to get started.</p>
+  <a href="{% url 'queue_browse' playlist.pk %}" class="btn-browse">Browse Albums →</a>
+</div>
+{% endif %}
