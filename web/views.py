@@ -416,3 +416,77 @@ def clear_queue(request, pk):
         'current_album': None,
         'played_count': 0,
     })
+
+
+# ── Album Queue UI: Playback (PR5) ──
+
+
+def _pick_next_album(playlist):
+    """Pick a random unplayed album; reset played flags if all played."""
+    unplayed = list(playlist.albums.filter(played=False))
+    if not unplayed:
+        playlist.albums.all().update(played=False)
+        unplayed = list(playlist.albums.all())
+    if not unplayed:
+        return None
+    return random.choice(unplayed)
+
+
+@require_http_methods(['POST'])
+def start_playback(request, pk):
+    client = spotify(request)
+    playlist = get_user_playlist(request, pk)
+    error = None
+    entry = _pick_next_album(playlist)
+    if entry:
+        uris = [t.uri for t in entry.tracks.all()]
+        try:
+            queue_uris(client, uris,
+                       description=f"'{entry.album_name}' by '{entry.artist_name}'")
+            entry.played = True
+            entry.save(update_fields=['played'])
+            playlist.current_album_id = entry.album_id
+            playlist.save(update_fields=['current_album_id'])
+        except SpotifyException as e:
+            error = e.args[0]
+    albums = list(playlist.albums.all())
+    current_album = next(
+        (a for a in albums if a.album_id == playlist.current_album_id), None)
+    return render(request, 'queue_fragment.html', {
+        'playlist': playlist,
+        'albums': albums,
+        'current_album': current_album,
+        'played_count': sum(1 for a in albums if a.played),
+        'error': error,
+    })
+
+
+@require_http_methods(['GET'])
+def check_playback(request, pk):
+    """HTMX poll endpoint: advance to next random album when current is done."""
+    client = spotify(request)
+    playlist = get_user_playlist(request, pk)
+    if playlist.current_album_id:
+        playback = get_current_playback(client)
+        if not playback_is_on_album(playback, playlist.current_album_id):
+            entry = _pick_next_album(playlist)
+            if entry:
+                uris = [t.uri for t in entry.tracks.all()]
+                try:
+                    queue_uris(client, uris,
+                               description=f"'{entry.album_name}' by '{entry.artist_name}'")
+                    entry.played = True
+                    entry.save(update_fields=['played'])
+                    playlist.current_album_id = entry.album_id
+                    playlist.save(update_fields=['current_album_id'])
+                except SpotifyException:
+                    pass
+    albums = list(playlist.albums.all())
+    current_album = next(
+        (a for a in albums if a.album_id == playlist.current_album_id), None)
+    return render(request, 'queue_fragment.html', {
+        'playlist': playlist,
+        'albums': albums,
+        'current_album': current_album,
+        'played_count': sum(1 for a in albums if a.played),
+    })

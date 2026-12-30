@@ -665,3 +665,117 @@ class QueueManagementTests(TestCase):
 
     def test_post_only_views_reject_get(self):
         self.assertEqual(self.client.get(f'/queue/{self.playlist.pk}/clear/').status_code, 405)
+
+
+class QueuePlaybackTests(TestCase):
+    """PR5: start playback + auto-advance poll + _pick_next_album."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='spotify-user', password='x')
+        self.playlist = Playlist.objects.create(user=self.user, name='Driving Mix')
+        self.album = PlaylistAlbum.objects.create(
+            playlist=self.playlist, album_id='alb-1',
+            album_name='Kind of Blue', artist_name='Miles Davis',
+            art_url='http://cover', position=0)
+        PlaylistTrack.objects.create(
+            album=self.album, track_id='alb-1-t1', name='So What',
+            uri='spotify:track:alb-1-t1', track_number=1)
+        PlaylistTrack.objects.create(
+            album=self.album, track_id='alb-1-t2', name='Freddie Freeloader',
+            uri='spotify:track:alb-1-t2', track_number=2)
+        self.client.force_login(self.user)
+
+    def _mock_spotify(self, mock_spotify):
+        client = MagicMock()
+        client.me.return_value = {'id': 'spotify-user'}
+        mock_spotify.return_value = client
+        return client
+
+    def test_pick_next_album_returns_unplayed(self):
+        from web.views import _pick_next_album
+        result = _pick_next_album(self.playlist)
+        self.assertEqual(result.album_id, 'alb-1')
+
+    def test_pick_next_album_resets_when_all_played(self):
+        from web.views import _pick_next_album
+        self.album.played = True
+        self.album.save()
+        result = _pick_next_album(self.playlist)
+        self.assertEqual(result.album_id, 'alb-1')
+        self.album.refresh_from_db()
+        self.assertFalse(self.album.played)
+
+    def test_pick_next_album_returns_none_when_empty(self):
+        from web.views import _pick_next_album
+        self.album.delete()
+        self.assertIsNone(_pick_next_album(self.playlist))
+
+    def test_start_playback_queues_and_sets_current(self):
+        from web.views import _pick_next_album  # noqa: F401
+        with patch('web.views.spotify') as mock_spotify, patch(
+            'web.views.queue_uris'
+        ) as mock_queue, patch('web.views.random.choice', return_value=self.album):
+            self._mock_spotify(mock_spotify)
+            response = self.client.post(f'/queue/{self.playlist.pk}/start/')
+        self.assertEqual(response.status_code, 200)
+        mock_queue.assert_called_once()
+        self.playlist.refresh_from_db()
+        self.assertEqual(self.playlist.current_album_id, 'alb-1')
+        self.album.refresh_from_db()
+        self.assertTrue(self.album.played)
+        self.assertContains(response, 'Now Playing')
+
+    def test_start_playback_shows_error_on_spotify_exception(self):
+        from exception_parser import SpotifyException
+        with patch('web.views.spotify') as mock_spotify, patch(
+            'web.views.queue_uris', side_effect=SpotifyException('No active device')
+        ), patch('web.views.random.choice', return_value=self.album):
+            self._mock_spotify(mock_spotify)
+            response = self.client.post(f'/queue/{self.playlist.pk}/start/')
+        self.assertContains(response, 'No active device')
+
+    def test_check_playback_still_playing(self):
+        self.playlist.current_album_id = 'alb-1'
+        self.playlist.save()
+        with patch('web.views.spotify') as mock_spotify, patch(
+            'web.views.get_current_playback',
+            return_value={'is_playing': True, 'item': {'album': {'id': 'alb-1'}}}
+        ), patch('web.views.queue_uris') as mock_queue:
+            self._mock_spotify(mock_spotify)
+            self.client.get(f'/queue/{self.playlist.pk}/check/')
+        mock_queue.assert_not_called()
+
+    def test_check_playback_advances_when_done(self):
+        self.playlist.current_album_id = 'alb-1'
+        self.playlist.save()
+        other = PlaylistAlbum.objects.create(
+            playlist=self.playlist, album_id='alb-2',
+            album_name='Other', artist_name='Other Artist',
+            art_url='http://c2', position=1)
+        PlaylistTrack.objects.create(
+            album=other, track_id='alb-2-t1', name='Track',
+            uri='spotify:track:alb-2-t1', track_number=1)
+        with patch('web.views.spotify') as mock_spotify, patch(
+            'web.views.get_current_playback',
+            return_value={'is_playing': True, 'item': {'album': {'id': 'alb-999'}}}
+        ), patch('web.views.queue_uris') as mock_queue, patch(
+            'web.views.random.choice', return_value=other
+        ):
+            self._mock_spotify(mock_spotify)
+            self.client.get(f'/queue/{self.playlist.pk}/check/')
+        mock_queue.assert_called_once()
+        self.playlist.refresh_from_db()
+        self.assertEqual(self.playlist.current_album_id, 'alb-2')
+
+    def test_check_playback_no_current_album(self):
+        with patch('web.views.spotify') as mock_spotify, patch('web.views.queue_uris') as mock_queue:
+            self._mock_spotify(mock_spotify)
+            self.client.get(f'/queue/{self.playlist.pk}/check/')
+        mock_queue.assert_not_called()
+
+    def test_playback_routes_resolve(self):
+        self.assertEqual(reverse('queue_start', args=[1]), '/queue/1/start/')
+        self.assertEqual(reverse('queue_check', args=[1]), '/queue/1/check/')
+
+    def test_start_rejects_get(self):
+        self.assertEqual(self.client.get(f'/queue/{self.playlist.pk}/start/').status_code, 405)

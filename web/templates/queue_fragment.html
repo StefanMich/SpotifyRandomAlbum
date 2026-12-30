@@ -3,9 +3,29 @@
 <div class="error">{{ error }}</div>
 {% endif %}
 
+{% if current_album %}
+<div class="now-playing">
+  <img src="{{ current_album.art_url }}" alt="{{ current_album.album_name }} cover">
+  <div>
+    <p class="np-label">Now Playing</p>
+    <h2>{{ current_album.album_name }}</h2>
+    <p class="np-artist">{{ current_album.artist_name }}</p>
+  </div>
+</div>
+{# HTMX poll: check playback every 5s while an album is playing #}
+<div hx-get="{% url 'queue_check' playlist.pk %}"
+     hx-trigger="every 5s"
+     hx-target="#queue_content"
+     hx-swap="outerHTML"
+     style="display:none;"></div>
+{% endif %}
+
 <div class="controls">
   {% if albums %}
-  <button class="btn-start" disabled>▶ Start Playback</button>
+  <button class="btn-start"
+    hx-post="{% url 'queue_start' playlist.pk %}"
+    hx-target="#queue_content"
+    hx-swap="outerHTML">⟳ Start Playback</button>
   {% else %}
   <button class="btn-start" disabled>▶ Start Playback</button>
   {% endif %}

@@ -813,3 +813,46 @@ button .htmx-indicator {
     margin-bottom: 20px;
     font-size: 14px;
 }
+
+/* ── Album Queue UI: Playback (PR5) ── */
+
+.now-playing {
+    background: linear-gradient(135deg, #1db954 0%, #14833b 100%);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.now-playing img {
+    width: 100px;
+    height: 100px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+.now-playing .np-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.8;
+    margin: 0;
+}
+
+.now-playing h2 {
+    margin: 4px 0 2px;
+    font-size: 22px;
+    color: #fff;
+}
+
+.now-playing .np-artist {
+    margin: 0;
+    color: rgba(255,255,255,0.85);
+    font-size: 14px;
+}
+
+.btn-start:hover:not(:disabled) {
+    background: #1ed760;
+}

@@ -5,6 +5,7 @@ from .views import (
     album_queue,
     browse_albums,
     callback,
+    check_playback,
     clear_queue,
     create_playlist,
     delete_playlist,
@@ -18,6 +19,7 @@ from .views import (
     remove_album,
     remove_track,
     setup,
+    start_playback,
 )
 
 urlpatterns = [
@@ -46,4 +48,7 @@ urlpatterns = [
     path('queue/<int:pk>/remove-album/<str:album_id>/', remove_album, name='queue_remove_album'),
     path('queue/<int:pk>/remove-track/<int:track_id>/', remove_track, name='queue_remove_track'),
     path('queue/<int:pk>/clear/', clear_queue, name='queue_clear'),
+    # Album Queue UI — playback
+    path('queue/<int:pk>/start/', start_playback, name='queue_start'),
+    path('queue/<int:pk>/check/', check_playback, name='queue_check'),
 ]
