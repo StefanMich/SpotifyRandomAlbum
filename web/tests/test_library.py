@@ -8,9 +8,14 @@ from exception_parser import SpotifyException, parse_exception
 from spotify_logic.album import (
     album_description,
     get_album,
+    get_album_tracks,
+    get_current_playback,
     get_random_album,
     get_saved_albums,
+    get_saved_albums_list,
+    playback_is_on_album,
     queue_tracks,
+    queue_uris,
 )
 from spotify_logic.artist import followed_artists
 from spotify_logic.lastfm import get_album_playcount
@@ -242,3 +247,113 @@ class LastFmTests(SimpleTestCase):
         ):
             self.assertIsNone(
                 get_album_playcount('Artist', 'Album', 'listener'))
+
+
+class SavedAlbumsListTests(SimpleTestCase):
+    def test_walks_pagination(self) -> None:
+        client = MagicMock()
+        client.current_user_saved_albums.return_value = {
+            'items': [{'album': {'id': 'a1'}}],
+            'next': 'page2',
+        }
+        client.next.return_value = {
+            'items': [{'album': {'id': 'a2'}}],
+            'next': None,
+        }
+
+        result = get_saved_albums_list(client)
+
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0]['album']['id'], 'a1')
+        self.assertEqual(result[1]['album']['id'], 'a2')
+        client.next.assert_called_once()
+
+    def test_single_page_no_next(self) -> None:
+        client = MagicMock()
+        client.current_user_saved_albums.return_value = {
+            'items': [{'album': {'id': 'a1'}}],
+            'next': None,
+        }
+
+        result = get_saved_albums_list(client)
+
+        self.assertEqual(len(result), 1)
+        client.next.assert_not_called()
+
+
+class AlbumTracksTests(SimpleTestCase):
+    def test_returns_track_items(self) -> None:
+        client = MagicMock()
+        client.album.return_value = {
+            'tracks': {'items': [{'uri': 'spotify:track:1'}]},
+        }
+
+        tracks = get_album_tracks(client, 'alb-1')
+
+        self.assertEqual(tracks, [{'uri': 'spotify:track:1'}])
+        client.album.assert_called_once_with('alb-1')
+
+
+class PlaybackTests(SimpleTestCase):
+    def test_get_current_playback_returns_state(self) -> None:
+        client = MagicMock()
+        client.current_playback.return_value = {'is_playing': True}
+
+        self.assertEqual(get_current_playback(client), {'is_playing': True})
+
+    def test_get_current_playback_returns_none_on_error(self) -> None:
+        client = MagicMock()
+        client.current_playback.side_effect = Exception('no device')
+
+        self.assertIsNone(get_current_playback(client))
+
+    def test_playback_is_on_album_true(self) -> None:
+        playback = {
+            'is_playing': True,
+            'item': {'album': {'id': 'alb-1'}},
+        }
+        self.assertTrue(playback_is_on_album(playback, 'alb-1'))
+
+    def test_playback_is_on_album_false_when_not_playing(self) -> None:
+        playback = {
+            'is_playing': False,
+            'item': {'album': {'id': 'alb-1'}},
+        }
+        self.assertFalse(playback_is_on_album(playback, 'alb-1'))
+
+    def test_playback_is_on_album_false_for_different_album(self) -> None:
+        playback = {
+            'is_playing': True,
+            'item': {'album': {'id': 'alb-2'}},
+        }
+        self.assertFalse(playback_is_on_album(playback, 'alb-1'))
+
+    def test_playback_is_on_album_false_for_none(self) -> None:
+        self.assertFalse(playback_is_on_album(None, 'alb-1'))
+
+    def test_playback_is_on_album_false_when_no_item(self) -> None:
+        self.assertFalse(playback_is_on_album({'is_playing': True}, 'alb-1'))
+
+
+class QueueUrisTests(SimpleTestCase):
+    def test_queues_each_uri_in_order(self) -> None:
+        client = MagicMock()
+        with patch('spotify_logic.album.sleep') as sleep:
+            queue_uris(client, ['spotify:track:1', 'spotify:track:2'])
+
+        self.assertEqual(
+            [c.args[0] for c in client.add_to_queue.call_args_list],
+            ['spotify:track:1', 'spotify:track:2'],
+        )
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_raises_spotify_exception_on_error(self) -> None:
+        client = MagicMock()
+        client.add_to_queue.side_effect = Exception(
+            404, None, 'Player command failed: No active device found')
+
+        with patch('spotify_logic.album.sleep'):
+            with self.assertRaises(SpotifyException) as raised:
+                queue_uris(client, ['spotify:track:1'])
+
+        self.assertIn('No active device', str(raised.exception))
