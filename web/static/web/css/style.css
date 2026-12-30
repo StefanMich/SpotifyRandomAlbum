@@ -458,3 +458,111 @@ button .htmx-indicator {
 .empty-state p {
     margin: 0 0 20px;
 }
+
+/* ── Album Queue UI: Browse (PR3) ── */
+
+.subnav {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 8px;
+    align-items: center;
+}
+
+.subnav a {
+    text-decoration: none;
+    padding-bottom: 6px;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.subnav a.active {
+    color: #1db954;
+    border-bottom: 2px solid #1db954;
+}
+
+.subnav a.inactive {
+    color: #b3b3b3;
+}
+
+.subnav a.inactive:hover {
+    color: #fff;
+}
+
+.playlist-name {
+    color: #707070;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.queue-badge {
+    background: #1db954;
+    color: #fff;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.queue-badge:hover {
+    background: #1ed760;
+}
+
+.album-card {
+    background-color: #181818;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    transition: background-color 0.3s;
+}
+
+.album-card:hover {
+    background-color: #282828;
+}
+
+.album-card img {
+    width: 100%;
+    border-radius: 4px;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+.album-card h3 {
+    font-size: 15px;
+    margin: 10px 0 4px;
+    min-height: 36px;
+}
+
+.album-card p {
+    font-size: 13px;
+    color: #b3b3b3;
+    margin: 0 0 8px;
+}
+
+.btn-add, .btn-added {
+    border: none;
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.btn-add {
+    background-color: #1db954;
+}
+
+.btn-add:hover {
+    background-color: #1ed760;
+}
+
+.btn-added {
+    background-color: #404040;
+    cursor: default;
+}
