@@ -439,3 +439,77 @@ class QueueModelTests(TestCase):
         self.playlist.delete()
         self.assertEqual(PlaylistAlbum.objects.count(), 0)
         self.assertEqual(PlaylistTrack.objects.count(), 0)
+
+
+class QueuePlaylistCrudTests(TestCase):
+    """PR2: playlist list/create/delete + ensure_django_user."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='spotify-user', password='x')
+        self.playlist = Playlist.objects.create(user=self.user, name='Driving Mix')
+        self.client.force_login(self.user)
+
+    def test_ensure_django_user_returns_authenticated_user(self):
+        request = RequestFactory().get('/queue/')
+        request.user = self.user
+        from web.views import ensure_django_user
+        with patch('web.views.spotify') as mock_spotify:
+            user = ensure_django_user(request)
+        self.assertEqual(user, self.user)
+        mock_spotify.assert_not_called()
+
+    def test_ensure_django_user_creates_from_spotify(self):
+        from django.contrib.auth.models import AnonymousUser
+        from django.contrib.sessions.backends.db import SessionStore
+        from web.views import ensure_django_user
+        request = RequestFactory().get('/queue/')
+        request.session = SessionStore()
+        request.user = AnonymousUser()
+        with patch('web.views.spotify') as mock_spotify:
+            client = MagicMock()
+            client.me.return_value = {'id': 'new-spotify-id'}
+            mock_spotify.return_value = client
+            user = ensure_django_user(request)
+        self.assertEqual(user.username, 'new-spotify-id')
+        self.assertTrue(User.objects.filter(username='new-spotify-id').exists())
+
+    def test_playlist_list_shows_playlists(self):
+        response = self.client.get('/queue/')
+        self.assertContains(response, 'Driving Mix')
+        self.assertContains(response, 'Your Playlists')
+
+    def test_playlist_list_empty_state(self):
+        self.playlist.delete()
+        response = self.client.get('/queue/')
+        self.assertContains(response, 'No playlists yet')
+
+    def test_create_playlist(self):
+        response = self.client.post('/queue/create/', {'name': 'Late Night'})
+        self.assertEqual(response.status_code, 302)
+        pl = Playlist.objects.get(name='Late Night', user=self.user)
+        self.assertEqual(response['Location'], f'/queue/{pl.pk}/')
+
+    def test_create_playlist_default_name(self):
+        self.client.post('/queue/create/', {'name': '  '})
+        self.assertTrue(
+            Playlist.objects.filter(name='Untitled Playlist', user=self.user).exists())
+
+    def test_delete_playlist(self):
+        pk = self.playlist.pk
+        response = self.client.post(f'/queue/{pk}/delete/')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/queue/')
+        self.assertFalse(Playlist.objects.filter(pk=pk).exists())
+
+    def test_delete_playlist_404_for_other_user(self):
+        other = User.objects.create_user(username='other', password='x')
+        other_pl = Playlist.objects.create(user=other, name='Not Yours')
+        response = self.client.post(f'/queue/{other_pl.pk}/delete/')
+        self.assertEqual(response.status_code, 404)
+
+    def test_queue_routes_resolve(self):
+        self.assertEqual(reverse('queue_playlist_list'), '/queue/')
+        self.assertEqual(reverse('queue_create_playlist'), '/queue/create/')
+
+    def test_create_playlist_rejects_get(self):
+        self.assertEqual(self.client.get('/queue/create/').status_code, 405)

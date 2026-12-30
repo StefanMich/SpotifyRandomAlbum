@@ -2,11 +2,14 @@ from django.urls import path
 
 from .views import (
     callback,
+    create_playlist,
+    delete_playlist,
     display_albums,
     display_from_playlist,
     display_playlists,
     login,
     logout,
+    playlist_list,
     queue_album,
     setup,
 )
@@ -25,4 +28,8 @@ urlpatterns = [
     path('login/', login, name='login'),
     path('logout/', logout, name='logout'),
     path('setup/', setup, name='setup'),
+    # Album Queue UI — playlist CRUD
+    path('queue/', playlist_list, name='queue_playlist_list'),
+    path('queue/create/', create_playlist, name='queue_create_playlist'),
+    path('queue/<int:pk>/delete/', delete_playlist, name='queue_delete_playlist'),
 ]

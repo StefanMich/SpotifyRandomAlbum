@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block main %}
+<div class="queue-page">
+  <div class="page-header">
+    <h1>Your Playlists</h1>
+    <form class="create-form" hx-post="{% url 'queue_create_playlist' %}" hx-target="body" hx-swap="outerHTML">
+      <input type="text" name="name" placeholder="New playlist name…" required maxlength="255">
+      <button type="submit">+ Create</button>
+    </form>
+  </div>
+
+  {% if playlists %}
+  <div class="playlist-grid">
+    {% for pl in playlists %}
+    <div class="playlist-card">
+      <h3>{{ pl.name }}</h3>
+      <span class="meta">{{ pl.albums.count }} album{{ pl.albums.count|pluralize }} · {{ pl.created_at|date:"M d, Y" }}</span>
+      <div class="card-actions">
+        <a href="/queue/{{ pl.pk }}/" class="btn-open">Open →</a>
+        <button class="btn-delete" hx-post="{% url 'queue_delete_playlist' pl.pk %}" hx-target="body" hx-swap="outerHTML" hx-confirm="Delete playlist '{{ pl.name }}' and all its albums?">Delete</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">🎵</div>
+    <h2>No playlists yet</h2>
+    <p>Create your first playlist to start collecting albums.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

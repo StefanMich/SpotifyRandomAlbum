@@ -304,3 +304,157 @@ button .htmx-indicator {
 .form-actions .button-link:hover {
     background-color: #505050;
 }
+
+/* ── Album Queue UI: Playlist CRUD (appended; existing styles untouched) ── */
+
+.queue-page {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.page-header h1 {
+    font-size: 28px;
+    margin: 0;
+}
+
+.create-form {
+    display: flex;
+    gap: 8px;
+}
+
+.create-form input {
+    background: #282828;
+    border: 1px solid #404040;
+    border-radius: 20px;
+    color: #e0e0e0;
+    padding: 8px 16px;
+    font-size: 14px;
+    width: 200px;
+}
+
+.create-form input:focus {
+    outline: none;
+    border-color: #1db954;
+}
+
+.create-form button {
+    background: #1db954;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.create-form button:hover {
+    background: #1ed760;
+}
+
+.playlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.playlist-card {
+    background: #181818;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: background-color 0.3s;
+}
+
+.playlist-card:hover {
+    background: #282828;
+}
+
+.playlist-card h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.playlist-card .meta {
+    color: #b3b3b3;
+    font-size: 13px;
+}
+
+.playlist-card .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.btn-open {
+    background: #1db954;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-open:hover {
+    background: #1ed760;
+}
+
+.btn-delete {
+    background: transparent;
+    color: #b3b3b3;
+    border: 1px solid #404040;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.btn-delete:hover {
+    color: #ff5555;
+    border-color: #ff5555;
+    background: transparent;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #b3b3b3;
+}
+
+.empty-state .icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.empty-state h2 {
+    color: #e0e0e0;
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.empty-state p {
+    margin: 0 0 20px;
+}

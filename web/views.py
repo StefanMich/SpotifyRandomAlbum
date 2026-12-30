@@ -4,6 +4,7 @@ import logging
 import random
 from concurrent.futures import ThreadPoolExecutor
 
+from django.contrib.auth.models import User
 from django.http import HttpResponseRedirect, HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.templatetags.static import static
@@ -227,3 +228,53 @@ def setup(request):
         'current_username': current_username,
         'mode': 'setup',
     })
+
+
+# ── Album Queue UI: Playlist CRUD (PR2) ──
+
+
+def ensure_django_user(request):
+    """Return the Django user for this session, creating one from the
+    Spotify profile on first use."""
+    if request.user.is_authenticated:
+        return request.user
+    from django.contrib.auth import login as auth_login
+    client = spotify(request)
+    spotify_id = client.me()['id']
+    user, _ = User.objects.get_or_create(username=spotify_id)
+    auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    return user
+
+
+def get_user_playlist(request, pk):
+    """Return a playlist owned by the current user, or 404."""
+    user = ensure_django_user(request)
+    return get_object_or_404(PlaylistModel, pk=pk, user=user)
+
+
+@require_http_methods(['GET'])
+def playlist_list(request):
+    try:
+        user = ensure_django_user(request)
+    except AttributeError as e:
+        return HttpResponseRedirect(e.args[0])
+    playlists = PlaylistModel.objects.filter(user=user)
+    return render(request, 'playlist_list.html', {
+        'playlists': playlists,
+        'mode': 'queue',
+    })
+
+
+@require_http_methods(['POST'])
+def create_playlist(request):
+    user = ensure_django_user(request)
+    name = request.POST.get('name', '').strip() or 'Untitled Playlist'
+    playlist = PlaylistModel.objects.create(user=user, name=name)
+    return HttpResponseRedirect(f'/queue/{playlist.pk}/')
+
+
+@require_http_methods(['POST'])
+def delete_playlist(request, pk):
+    playlist = get_user_playlist(request, pk)
+    playlist.delete()
+    return HttpResponseRedirect('/queue/')
