@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Browse Albums (for a playlist)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background-color: #121212; color: #e0e0e0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0; }
+  .topnav { background-color: #1f1f1f; padding: 0 40px; border-bottom: 1px solid #282828; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+  .topnav .logo a { color: #fff; font-size: 24px; font-weight: bold; text-decoration: none; }
+  .topnav .nav-links a { color: #b3b3b3; text-decoration: none; font-size: 16px; font-weight: bold; padding: 22px 20px; }
+  .topnav .nav-links a.active { color: #1db954; }
+  .main-content { padding: 20px 40px; }
+  .subnav { display:flex; gap:12px; margin-bottom:8px; align-items:center; }
+  .subnav a { text-decoration:none; padding-bottom:6px; font-weight:bold; }
+  .subnav .active { color:#1db954; border-bottom:2px solid #1db954; }
+  .subnav .inactive { color:#b3b3b3; }
+  .playlist-name { color:#707070; font-size: 14px; margin-bottom: 20px; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .page-header h1 { font-size: 28px; margin: 0; }
+  .queue-badge { background: #1db954; color: #fff; border-radius: 20px; padding: 6px 16px; font-size: 14px; font-weight: bold; text-decoration: none; }
+  .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+  .album-card { background-color: #181818; padding: 15px; border-radius: 8px; text-align: center; transition: background-color 0.3s; }
+  .album-card:hover { background-color: #282828; }
+  .album-card img { width: 100%; border-radius: 4px; aspect-ratio: 1; object-fit: cover; }
+  .album-card h3 { font-size: 15px; margin: 10px 0 4px; min-height: 36px; }
+  .album-card p { font-size: 13px; color: #b3b3b3; margin: 0 0 8px; }
+  .btn-add, .btn-added { border: none; border-radius: 20px; padding: 8px 20px; font-size: 13px; font-weight: bold; cursor: pointer; color: #fff; }
+  .btn-add { background-color: #1db954; }
+  .btn-added { background-color: #404040; cursor: default; }
+</style>
+</head>
+<body>
+<div class="topnav">
+  <div class="logo"><a href="#">Spotify Random Album</a></div>
+  <div class="nav-links">
+    <a href="#">Albums</a><a href="#">Playlists</a><a href="#" class="active">Queue</a><a href="#">Setup</a><a href="#">Logout</a>
+  </div>
+</div>
+<div class="main-content">
+  <div class="subnav">
+    <a href="#" class="inactive">← All Playlists</a>
+    <a href="#" class="active">Browse Albums</a>
+    <a href="#" class="inactive">Queue (3)</a>
+  </div>
+  <p class="playlist-name">Adding to: 🚗 Driving Mix</p>
+
+  <div class="page-header">
+    <h1>Your Saved Albums</h1>
+    <a href="#" class="queue-badge">▶ Queue (3)</a>
+  </div>
+
+  <div class="album-grid">
+    <div class="album-card">
+      <img src="https://via.placeholder.com/300/1db954/ffffff?text=A" alt="">
+      <h3>Kind of Blue</h3><p>Miles Davis</p>
+      <button class="btn-add">+ Add</button>
+    </div>
+    <div class="album-card">
+      <img src="https://via.placeholder.com/300/535353/ffffff?text=B" alt="">
+      <h3>In Rainbows</h3><p>Radiohead</p>
+      <button class="btn-added" disabled>✓ In Queue</button>
+    </div>
+    <div class="album-card">
+      <img src="https://via.placeholder.com/300/1db954/ffffff?text=C" alt="">
+      <h3>Random Access Memories</h3><p>Daft Punk</p>
+      <button class="btn-add">+ Add</button>
+    </div>
+    <div class="album-card">
+      <img src="https://via.placeholder.com/300/535353/ffffff?text=D" alt="">
+      <h3>Dummy</h3><p>Portishead</p>
+      <button class="btn-added" disabled>✓ In Queue</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

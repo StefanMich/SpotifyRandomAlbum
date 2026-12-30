@@ -1,10 +1,12 @@
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.contrib.auth.models import User
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 
 from spotify_logic.client import get_token, token_callback
+from web.models import Playlist, PlaylistAlbum, PlaylistTrack
 from web.views import (
     Album,
     Mode,
@@ -398,3 +400,42 @@ class ViewTests(SimpleTestCase):
 
         self.assertTrue(callable(application))
         call_command('check')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'])
+class QueueModelTests(TestCase):
+    """PR1: model CRUD, cascades, constraints."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='spotify-user', password='x')
+        self.playlist = Playlist.objects.create(user=self.user, name='Driving Mix')
+        self.album = PlaylistAlbum.objects.create(
+            playlist=self.playlist, album_id='alb-1',
+            album_name='Kind of Blue', artist_name='Miles Davis',
+            art_url='http://cover', position=0)
+        self.track = PlaylistTrack.objects.create(
+            album=self.album, track_id='alb-1-t1', name='So What',
+            uri='spotify:track:alb-1-t1', track_number=1)
+
+    def test_playlist_str(self):
+        self.assertIn('Driving Mix', str(self.playlist))
+        self.assertIn('spotify-user', str(self.playlist))
+
+    def test_album_str(self):
+        self.assertEqual(str(self.album), 'Kind of Blue by Miles Davis')
+
+    def test_unique_album_per_playlist(self):
+        from django.db import IntegrityError
+        with self.assertRaises(IntegrityError):
+            PlaylistAlbum.objects.create(
+                playlist=self.playlist, album_id='alb-1',
+                album_name='Dup', artist_name='X', position=1)
+
+    def test_cascade_delete_album_removes_tracks(self):
+        self.album.delete()
+        self.assertEqual(PlaylistTrack.objects.count(), 0)
+
+    def test_cascade_delete_playlist_removes_albums(self):
+        self.playlist.delete()
+        self.assertEqual(PlaylistAlbum.objects.count(), 0)
+        self.assertEqual(PlaylistTrack.objects.count(), 0)

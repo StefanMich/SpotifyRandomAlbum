@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Playlist List</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background-color: #121212; color: #e0e0e0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0; }
+  .topnav { background-color: #1f1f1f; padding: 0 40px; border-bottom: 1px solid #282828; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+  .topnav .logo a { color: #fff; font-size: 24px; font-weight: bold; text-decoration: none; }
+  .topnav .nav-links a { color: #b3b3b3; text-decoration: none; font-size: 16px; font-weight: bold; padding: 22px 20px; }
+  .topnav .nav-links a.active { color: #1db954; }
+  .main-content { padding: 20px 40px; max-width: 900px; margin: 0 auto; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .page-header h1 { font-size: 28px; margin: 0; }
+  .create-form { display: flex; gap: 8px; }
+  .create-form input {
+    background: #282828; border: 1px solid #404040; border-radius: 20px;
+    color: #e0e0e0; padding: 8px 16px; font-size: 14px; width: 200px;
+  }
+  .create-form input:focus { outline: none; border-color: #1db954; }
+  .create-form button {
+    background: #1db954; color: #fff; border: none; border-radius: 20px;
+    padding: 8px 20px; font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  .playlist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .playlist-card {
+    background: #181818; border-radius: 8px; padding: 20px;
+    display: flex; flex-direction: column; gap: 8px; transition: background-color 0.3s;
+  }
+  .playlist-card:hover { background: #282828; }
+  .playlist-card h3 { margin: 0; font-size: 18px; }
+  .playlist-card .meta { color: #b3b3b3; font-size: 13px; }
+  .playlist-card .card-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-open {
+    background: #1db954; color: #fff; border: none; border-radius: 20px;
+    padding: 6px 16px; font-size: 13px; font-weight: bold; cursor: pointer; text-decoration: none;
+  }
+  .btn-delete {
+    background: transparent; color: #b3b3b3; border: 1px solid #404040;
+    border-radius: 20px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+  }
+  .btn-delete:hover { color: #ff5555; border-color: #ff5555; }
+  .empty-state { text-align: center; padding: 60px 20px; color: #b3b3b3; }
+</style>
+</head>
+<body>
+<div class="topnav">
+  <div class="logo"><a href="#">Spotify Random Album</a></div>
+  <div class="nav-links">
+    <a href="#">Albums</a>
+    <a href="#">Playlists</a>
+    <a href="#" class="active">Queue</a>
+    <a href="#">Setup</a>
+    <a href="#">Logout</a>
+  </div>
+</div>
+<div class="main-content">
+  <div class="page-header">
+    <h1>Your Playlists</h1>
+    <form class="create-form">
+      <input type="text" placeholder="New playlist name…" name="name">
+      <button type="submit">+ Create</button>
+    </form>
+  </div>
+  <div class="playlist-grid">
+    <div class="playlist-card">
+      <h3>🚗 Driving Mix</h3>
+      <span class="meta">5 albums · created 2 days ago</span>
+      <div class="card-actions">
+        <a href="#" class="btn-open">Open →</a>
+        <button class="btn-delete">Delete</button>
+      </div>
+    </div>
+    <div class="playlist-card">
+      <h3>🌙 Late Night</h3>
+      <span class="meta">3 albums · created 1 week ago</span>
+      <div class="card-actions">
+        <a href="#" class="btn-open">Open →</a>
+        <button class="btn-delete">Delete</button>
+      </div>
+    </div>
+    <div class="playlist-card">
+      <h3>🎸 Guitar Stuff</h3>
+      <span class="meta">0 albums · created just now</span>
+      <div class="card-actions">
+        <a href="#" class="btn-open">Open →</a>
+        <button class="btn-delete">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

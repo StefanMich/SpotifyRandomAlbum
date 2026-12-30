@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Queue (with per-track removal)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background-color: #121212; color: #e0e0e0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0; }
+  .topnav { background-color: #1f1f1f; padding: 0 40px; border-bottom: 1px solid #282828; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+  .topnav .logo a { color: #fff; font-size: 24px; font-weight: bold; text-decoration: none; }
+  .topnav .nav-links a { color: #b3b3b3; text-decoration: none; font-size: 16px; font-weight: bold; padding: 22px 20px; }
+  .topnav .nav-links a.active { color: #1db954; }
+  .main-content { padding: 20px 40px; max-width: 900px; margin: 0 auto; }
+
+  .subnav { display:flex; gap:12px; margin-bottom:8px; align-items: center; }
+  .subnav a { text-decoration:none; padding-bottom:6px; font-weight:bold; }
+  .subnav .active { color:#1db954; border-bottom:2px solid #1db954; }
+  .subnav .inactive { color:#b3b3b3; }
+  .playlist-name { color:#707070; font-size: 14px; margin-bottom: 20px; }
+
+  .now-playing { background: linear-gradient(135deg, #1db954 0%, #14833b 100%); border-radius: 12px; padding: 24px; margin-bottom: 28px; display: flex; align-items: center; gap: 20px; }
+  .now-playing img { width: 100px; height: 100px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .now-playing .np-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; margin: 0; }
+  .now-playing h2 { margin: 4px 0 2px; font-size: 22px; color: #fff; }
+  .now-playing .np-artist { margin: 0; color: rgba(255,255,255,0.85); font-size: 14px; }
+
+  .controls { display: flex; gap: 12px; margin-bottom: 28px; align-items: center; }
+  .btn-start { background: #1db954; color: #fff; border: none; border-radius: 24px; padding: 12px 32px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .btn-clear { background: transparent; color: #b3b3b3; border: 1px solid #404040; border-radius: 24px; padding: 12px 24px; font-size: 14px; cursor: pointer; }
+  .queue-count { color: #b3b3b3; font-size: 14px; margin-left: auto; }
+
+  .album-group { background: #181818; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+  .album-group.played { opacity: 0.55; }
+  .album-group.current { border: 1px solid #1db954; }
+  details summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 14px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: '▶'; color: #b3b3b3; font-size: 11px; transition: transform 0.2s; flex-shrink: 0; }
+  details[open] summary::before { transform: rotate(90deg); }
+  .album-thumb { width: 48px; height: 48px; border-radius: 4px; flex-shrink: 0; }
+  .album-meta { flex: 1; min-width: 0; }
+  .album-meta .album-name { font-size: 15px; font-weight: bold; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .album-meta .album-artist { font-size: 13px; color: #b3b3b3; margin: 2px 0 0; }
+  .track-count { font-size: 12px; color: #b3b3b3; white-space: nowrap; }
+  .btn-remove-album { background: transparent; border: none; color: #b3b3b3; cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 50%; flex-shrink: 0; }
+  .btn-remove-album:hover { color: #ff5555; background: #404040; }
+  .played-badge { color: #1db954; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+
+  .track-list { list-style: none; margin: 0; padding: 0 18px 14px 80px; }
+  .track-list li { padding: 5px 0; font-size: 14px; color: #d0d0d0; border-bottom: 1px solid #282828; display: flex; gap: 10px; align-items: center; }
+  .track-list li:last-child { border-bottom: none; }
+  .track-num { color: #707070; width: 24px; text-align: right; flex-shrink: 0; }
+  .track-name { flex: 1; }
+  .btn-remove-track { background: transparent; border: none; color: #707070; cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 50%; flex-shrink: 0; opacity: 0; transition: opacity 0.15s; }
+  .track-list li:hover .btn-remove-track { opacity: 1; }
+  .btn-remove-track:hover { color: #ff5555; background: #404040; }
+</style>
+</head>
+<body>
+<div class="topnav">
+  <div class="logo"><a href="#">Spotify Random Album</a></div>
+  <div class="nav-links">
+    <a href="#">Albums</a><a href="#">Playlists</a><a href="#" class="active">Queue</a><a href="#">Setup</a><a href="#">Logout</a>
+  </div>
+</div>
+<div class="main-content">
+
+  <div class="subnav">
+    <a href="#" class="inactive">← All Playlists</a>
+    <a href="#" class="inactive">Browse Albums</a>
+    <a href="#" class="active">Queue</a>
+  </div>
+  <p class="playlist-name">Playlist: 🚗 Driving Mix</p>
+
+  <div class="now-playing">
+    <img src="https://via.placeholder.com/100/1db954/ffffff?text=▶" alt="">
+    <div>
+      <p class="np-label">Now Playing</p>
+      <h2>In Rainbows</h2>
+      <p class="np-artist">Radiohead</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-start">⟳ Start Playback</button>
+    <button class="btn-clear">Clear Queue</button>
+    <span class="queue-count">3 albums · 1 played</span>
+  </div>
+
+  <!-- Current album, expanded with per-track remove -->
+  <div class="album-group current">
+    <details open>
+      <summary>
+        <img class="album-thumb" src="https://via.placeholder.com/48/1db954/ffffff?text=A" alt="">
+        <div class="album-meta"><p class="album-name">In Rainbows</p><p class="album-artist">Radiohead</p></div>
+        <span class="track-count">10 tracks</span>
+        <button class="btn-remove-album" title="Remove album">✕</button>
+      </summary>
+      <ol class="track-list">
+        <li><span class="track-num">1</span><span class="track-name">15 Step</span><button class="btn-remove-track" title="Remove track">✕</button></li>
+        <li><span class="track-num">2</span><span class="track-name">Bodysnatchers</span><button class="btn-remove-track" title="Remove track">✕</button></li>
+        <li><span class="track-num">3</span><span class="track-name">Weird Fishes / Arpeggi</span><button class="btn-remove-track" title="Remove track">✕</button></li>
+        <li><span class="track-num">4</span><span class="track-name">All I Need</span><button class="btn-remove-track" title="Remove track">✕</button></li>
+      </ol>
+    </details>
+  </div>
+
+  <!-- Played album, collapsed -->
+  <div class="album-group played">
+    <details>
+      <summary>
+        <img class="album-thumb" src="https://via.placeholder.com/48/535353/ffffff?text=B" alt="">
+        <div class="album-meta"><p class="album-name">Dummy</p><p class="album-artist">Portishead</p></div>
+        <span class="played-badge">✓ played</span>
+        <span class="track-count">11 tracks</span>
+        <button class="btn-remove-album" title="Remove album">✕</button>
+      </summary>
+      <ol class="track-list">
+        <li><span class="track-num">1</span><span class="track-name">Mysteries</span><button class="btn-remove-track">✕</button></li>
+      </ol>
+    </details>
+  </div>
+
+  <!-- Unplayed album, collapsed -->
+  <div class="album-group">
+    <details>
+      <summary>
+        <img class="album-thumb" src="https://via.placeholder.com/48/535353/ffffff?text=C" alt="">
+        <div class="album-meta"><p class="album-name">Kind of Blue</p><p class="album-artist">Miles Davis</p></div>
+        <span class="track-count">5 tracks</span>
+        <button class="btn-remove-album" title="Remove album">✕</button>
+      </summary>
+      <ol class="track-list">
+        <li><span class="track-num">1</span><span class="track-name">So What</span><button class="btn-remove-track">✕</button></li>
+      </ol>
+    </details>
+  </div>
+
+</div>
+</body>
+</html>
