@@ -346,3 +346,73 @@ def add_to_queue(request, pk, album_id):
         ])
     card = _album_card_context(client, playlist, {'album': album})
     return render(request, 'browse_card_fragment.html', {'card': card})
+
+
+# ── Album Queue UI: Queue management (PR4) ──
+
+
+@require_http_methods(['GET'])
+def album_queue(request, pk):
+    try:
+        playlist = get_user_playlist(request, pk)
+    except AttributeError as e:
+        return HttpResponseRedirect(e.args[0])
+    albums = list(playlist.albums.all())
+    current_album = None
+    if playlist.current_album_id:
+        current_album = next(
+            (a for a in albums if a.album_id == playlist.current_album_id), None)
+    return render(request, 'album_queue.html', {
+        'playlist': playlist,
+        'albums': albums,
+        'current_album': current_album,
+        'played_count': sum(1 for a in albums if a.played),
+        'mode': 'queue',
+    })
+
+
+@require_http_methods(['POST'])
+def remove_album(request, pk, album_id):
+    playlist = get_user_playlist(request, pk)
+    PlaylistAlbum.objects.filter(playlist=playlist, album_id=album_id).delete()
+    if playlist.current_album_id == album_id:
+        playlist.current_album_id = None
+        playlist.save(update_fields=['current_album_id'])
+    albums = list(playlist.albums.all())
+    current_album = None
+    if playlist.current_album_id:
+        current_album = next(
+            (a for a in albums if a.album_id == playlist.current_album_id), None)
+    return render(request, 'queue_fragment.html', {
+        'playlist': playlist,
+        'albums': albums,
+        'current_album': current_album,
+        'played_count': sum(1 for a in albums if a.played),
+    })
+
+
+@require_http_methods(['POST'])
+def remove_track(request, pk, track_id):
+    playlist = get_user_playlist(request, pk)
+    track = get_object_or_404(PlaylistTrack, pk=track_id, album__playlist=playlist)
+    album_entry = track.album
+    track.delete()
+    return render(request, 'queue_album_item.html', {
+        'album': album_entry,
+        'playlist_id': playlist.pk,
+        'is_current': playlist.current_album_id == album_entry.album_id,
+    })
+
+
+@require_http_methods(['POST'])
+def clear_queue(request, pk):
+    playlist = get_user_playlist(request, pk)
+    playlist.albums.all().delete()
+    playlist.current_album_id = None
+    playlist.save(update_fields=['current_album_id'])
+    return render(request, 'queue_fragment.html', {
+        'playlist': playlist,
+        'albums': [],
+        'current_album': None,
+        'played_count': 0,
+    })

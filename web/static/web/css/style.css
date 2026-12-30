@@ -566,3 +566,250 @@ button .htmx-indicator {
     background-color: #404040;
     cursor: default;
 }
+
+/* ── Album Queue UI: Queue management (PR4) ── */
+
+.controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    align-items: center;
+}
+
+.btn-start {
+    background: #1db954;
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 12px 32px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.btn-start:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.btn-clear {
+    background: transparent;
+    color: #b3b3b3;
+    border: 1px solid #404040;
+    border-radius: 24px;
+    padding: 12px 24px;
+    font-size: 14px;
+    cursor: pointer;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.btn-clear:hover {
+    color: #fff;
+    border-color: #fff;
+    background: transparent;
+}
+
+.queue-count {
+    color: #b3b3b3;
+    font-size: 14px;
+    margin-left: auto;
+}
+
+.album-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.album-group {
+    background: #181818;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.album-group.played {
+    opacity: 0.55;
+}
+
+.album-group.current {
+    border: 1px solid #1db954;
+}
+
+.album-group details summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    user-select: none;
+}
+
+.album-group details summary::-webkit-details-marker {
+    display: none;
+}
+
+.album-group details summary::before {
+    content: '▶';
+    color: #b3b3b3;
+    font-size: 11px;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+}
+
+.album-group details[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.album-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.album-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.album-meta .album-name {
+    font-size: 15px;
+    font-weight: bold;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.album-meta .album-artist {
+    font-size: 13px;
+    color: #b3b3b3;
+    margin: 2px 0 0;
+}
+
+.track-count {
+    font-size: 12px;
+    color: #b3b3b3;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.played-badge {
+    color: #1db954;
+    font-size: 12px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.btn-remove-album {
+    background: transparent;
+    border: none;
+    color: #b3b3b3;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.btn-remove-album:hover {
+    color: #ff5555;
+    background: #404040;
+}
+
+.track-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 18px 14px 80px;
+}
+
+.track-list li {
+    padding: 5px 0;
+    font-size: 14px;
+    color: #d0d0d0;
+    border-bottom: 1px solid #282828;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.track-list li:last-child {
+    border-bottom: none;
+}
+
+.track-num {
+    color: #707070;
+    width: 24px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.track-name {
+    flex: 1;
+}
+
+.btn-remove-track {
+    background: transparent;
+    border: none;
+    color: #707070;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+    width: auto;
+    height: auto;
+    position: static;
+    transform: none;
+    margin-top: 0;
+}
+
+.track-list li:hover .btn-remove-track {
+    opacity: 1;
+}
+
+.btn-remove-track:hover {
+    color: #ff5555;
+    background: #404040;
+}
+
+.btn-browse {
+    color: #fff;
+    background: #1db954;
+    text-decoration: none;
+    padding: 12px 28px;
+    border-radius: 24px;
+    font-weight: bold;
+    font-size: 14px;
+    display: inline-block;
+}
+
+.btn-browse:hover {
+    background: #1ed760;
+}
+
+.error {
+    background: #5c1a1a;
+    color: #ffb3b3;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+}

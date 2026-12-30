@@ -2,8 +2,10 @@ from django.urls import path
 
 from .views import (
     add_to_queue,
+    album_queue,
     browse_albums,
     callback,
+    clear_queue,
     create_playlist,
     delete_playlist,
     display_albums,
@@ -13,6 +15,8 @@ from .views import (
     logout,
     playlist_list,
     queue_album,
+    remove_album,
+    remove_track,
     setup,
 )
 
@@ -37,4 +41,9 @@ urlpatterns = [
     # Album Queue UI — browse + add
     path('queue/<int:pk>/browse/', browse_albums, name='queue_browse'),
     path('queue/<int:pk>/add/<str:album_id>/', add_to_queue, name='queue_add_album'),
+    # Album Queue UI — queue management
+    path('queue/<int:pk>/', album_queue, name='queue_detail'),
+    path('queue/<int:pk>/remove-album/<str:album_id>/', remove_album, name='queue_remove_album'),
+    path('queue/<int:pk>/remove-track/<int:track_id>/', remove_track, name='queue_remove_track'),
+    path('queue/<int:pk>/clear/', clear_queue, name='queue_clear'),
 ]
