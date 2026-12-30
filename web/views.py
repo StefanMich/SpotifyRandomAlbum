@@ -278,3 +278,71 @@ def delete_playlist(request, pk):
     playlist = get_user_playlist(request, pk)
     playlist.delete()
     return HttpResponseRedirect('/queue/')
+
+
+# ── Album Queue UI: Browse + Add (PR3) ──
+
+
+def _album_card_context(client, playlist, saved_album_item):
+    """Build the template context for a single browse-album card."""
+    album = saved_album_item['album']
+    album_id = album['id']
+    in_queue = PlaylistAlbum.objects.filter(
+        playlist=playlist, album_id=album_id).exists()
+    artists = album.get('artists', [])
+    return {
+        'album_id': album_id,
+        'album_name': album.get('name', 'Unknown'),
+        'artist_name': artists[0]['name'] if artists else 'Unknown Artist',
+        'art_url': get_cover_art_url(album),
+        'in_queue': in_queue,
+        'playlist_id': playlist.pk,
+    }
+
+
+@require_http_methods(['GET'])
+def browse_albums(request, pk):
+    try:
+        client = spotify(request)
+        playlist = get_user_playlist(request, pk)
+    except AttributeError as e:
+        return HttpResponseRedirect(e.args[0])
+    saved_items = get_saved_albums_list(client)
+    cards = [_album_card_context(client, playlist, item) for item in saved_items]
+    return render(request, 'browse_albums.html', {
+        'playlist': playlist,
+        'cards': cards,
+        'mode': 'queue',
+    })
+
+
+@require_http_methods(['POST'])
+def add_to_queue(request, pk, album_id):
+    client = spotify(request)
+    playlist = get_user_playlist(request, pk)
+    album = client.album(album_id)
+    artists = album.get('artists', [])
+    album_entry, created = PlaylistAlbum.objects.get_or_create(
+        playlist=playlist,
+        album_id=album_id,
+        defaults={
+            'album_name': album.get('name', 'Unknown'),
+            'artist_name': artists[0]['name'] if artists else 'Unknown Artist',
+            'art_url': get_cover_art_url(album),
+            'position': playlist.albums.count(),
+        },
+    )
+    if created:
+        tracks = album.get('tracks', {}).get('items', [])
+        PlaylistTrack.objects.bulk_create([
+            PlaylistTrack(
+                album=album_entry,
+                track_id=t['id'],
+                name=t['name'],
+                uri=t['uri'],
+                track_number=t.get('track_number', i + 1),
+            )
+            for i, t in enumerate(tracks)
+        ])
+    card = _album_card_context(client, playlist, {'album': album})
+    return render(request, 'browse_card_fragment.html', {'card': card})

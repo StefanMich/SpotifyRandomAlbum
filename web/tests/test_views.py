@@ -513,3 +513,70 @@ class QueuePlaylistCrudTests(TestCase):
 
     def test_create_playlist_rejects_get(self):
         self.assertEqual(self.client.get('/queue/create/').status_code, 405)
+
+
+class QueueBrowseAddTests(TestCase):
+    """PR3: browse saved albums + add to playlist."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='spotify-user', password='x')
+        self.playlist = Playlist.objects.create(user=self.user, name='Driving Mix')
+        self.album = PlaylistAlbum.objects.create(
+            playlist=self.playlist, album_id='alb-1',
+            album_name='Kind of Blue', artist_name='Miles Davis',
+            art_url='http://cover', position=0)
+        PlaylistTrack.objects.create(
+            album=self.album, track_id='alb-1-t1', name='So What',
+            uri='spotify:track:alb-1-t1', track_number=1)
+        self.client.force_login(self.user)
+
+    def _spotify_album_json(self, album_id='alb-1', name='Kind of Blue', artist='Miles Davis'):
+        return {
+            'id': album_id, 'name': name,
+            'artists': [{'name': artist}],
+            'images': [{'url': 'http://cover'}],
+            'tracks': {'items': [
+                {'id': f'{album_id}-t1', 'name': 'So What', 'uri': f'spotify:track:{album_id}-t1', 'track_number': 1},
+                {'id': f'{album_id}-t2', 'name': 'Freddie Freeloader', 'uri': f'spotify:track:{album_id}-t2', 'track_number': 2},
+            ]},
+        }
+
+    def _saved_album_item(self, album_id='alb-1', name='Kind of Blue', artist='Miles Davis'):
+        return {'album': self._spotify_album_json(album_id, name, artist)}
+
+    def test_browse_albums_shows_saved(self):
+        with patch('web.views.spotify') as mock_spotify, patch(
+            'web.views.get_saved_albums_list',
+            return_value=[self._saved_album_item('alb-1'), self._saved_album_item('alb-2', 'Other', 'Other Artist')],
+        ):
+            response = self.client.get(f'/queue/{self.playlist.pk}/browse/')
+        self.assertContains(response, 'Kind of Blue')
+        self.assertContains(response, 'Other')
+        self.assertContains(response, 'In Queue')
+
+    def test_add_to_queue_creates_album_and_tracks(self):
+        with patch('web.views.spotify') as mock_spotify:
+            client = MagicMock()
+            client.me.return_value = {'id': 'spotify-user'}
+            mock_spotify.return_value = client
+            client.album.return_value = self._spotify_album_json('alb-new', 'New Album', 'New Artist')
+            response = self.client.post(f'/queue/{self.playlist.pk}/add/alb-new/')
+        self.assertEqual(response.status_code, 200)
+        entry = PlaylistAlbum.objects.get(playlist=self.playlist, album_id='alb-new')
+        self.assertEqual(entry.album_name, 'New Album')
+        self.assertEqual(entry.tracks.count(), 2)
+        self.assertContains(response, 'In Queue')
+
+    def test_add_to_queue_idempotent(self):
+        with patch('web.views.spotify') as mock_spotify:
+            client = MagicMock()
+            client.me.return_value = {'id': 'spotify-user'}
+            mock_spotify.return_value = client
+            client.album.return_value = self._spotify_album_json('alb-1')
+            self.client.post(f'/queue/{self.playlist.pk}/add/alb-1/')
+        self.assertEqual(
+            PlaylistAlbum.objects.filter(playlist=self.playlist, album_id='alb-1').count(), 1)
+
+    def test_browse_and_add_routes_resolve(self):
+        self.assertEqual(reverse('queue_browse', args=[1]), '/queue/1/browse/')
+        self.assertEqual(reverse('queue_add_album', args=[1, 'abc']), '/queue/1/add/abc/')

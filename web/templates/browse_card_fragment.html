@@ -1,0 +1,16 @@
+{% load static %}
+<div class="album-card" id="card-{{ card.album_id }}">
+  <img src="{{ card.art_url }}" alt="{{ card.album_name }} cover art">
+  <h3>{{ card.album_name }}</h3>
+  <p>{{ card.artist_name }}</p>
+  {% if card.in_queue %}
+  <button class="btn-added" disabled>✓ In Queue</button>
+  {% else %}
+  <button class="btn-add"
+    hx-post="{% url 'queue_add_album' card.playlist_id card.album_id %}"
+    hx-target="#card-{{ card.album_id }}"
+    hx-swap="outerHTML">
+    + Add
+  </button>
+  {% endif %}
+</div>

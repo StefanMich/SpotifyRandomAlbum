@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block main %}
+<div class="queue-page">
+  <div class="subnav">
+    <a href="{% url 'queue_playlist_list' %}" class="inactive">← All Playlists</a>
+    <a href="{% url 'queue_browse' playlist.pk %}" class="active">Browse Albums</a>
+    <a href="/queue/{{ playlist.pk }}/" class="inactive">Queue ({{ playlist.albums.count }})</a>
+  </div>
+  <p class="playlist-name">Adding to: <strong>{{ playlist.name }}</strong></p>
+
+  <div class="page-header">
+    <h1>Your Saved Albums</h1>
+    <a href="/queue/{{ playlist.pk }}/" class="queue-badge">▶ Queue ({{ playlist.albums.count }})</a>
+  </div>
+
+  <div id="browse_grid" class="album-grid">
+    {% for card in cards %}
+      {% include "browse_card_fragment.html" with card=card %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
